@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Танкова Гра (Tank Game)</title>
+    <!-- Підключення Tailwind CSS для стилізації -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Стилі для основного контейнера та canvas */
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #1f2937; /* Dark background */
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            overflow: hidden;
+        }
+        #gameCanvas {
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1);
+            border: 3px solid #60a5fa; /* Blue border */
+            background-color: #f3f4f6; /* Light background for the game area */
+        }
+        .info-panel {
+            background-color: #111827;
+            border: 1px solid #374151;
+        }
+        /* Стилі для групи вводу файлу */
+        .file-input-group {
+            @apply flex flex-col items-start space-y-1 p-2 border border-gray-700 rounded-md;
+        }
+        .file-input-group label {
+            @apply text-sm font-medium text-gray-400;
+        }
+        /* Стиль для елемента summary, щоб прибрати стандартну крапку/стрілку */
+        summary {
+            list-style: none;
+        }
+        summary::-webkit-details-marker {
+            display: none;
+        }
+    </style>
+</head>
+<body class="selection:bg-blue-300 selection:text-black">
+
+    <div id="app" class="p-4 md:p-8 flex flex-col items-center">
+        
+        <!-- Заголовок та Керування (Більш компактний) -->
+        <div class="info-panel p-3 mb-4 rounded-xl shadow-lg w-full max-w-xl text-center">
+            <h1 class="text-3xl font-bold text-blue-400 mb-1">Танкова Гра</h1>
+            <p class="text-gray-300 text-sm">Знищіть ворогів та не дайте їм доторкнутися до вас!</p>
+            <div class="mt-2 flex justify-center space-x-4 text-xs sm:text-sm text-gray-400">
+                <span><kbd class="kbd">W</kbd><kbd class="kbd">A</kbd><kbd class="kbd">S</kbd><kbd class="kbd">D</kbd> або <kbd class="kbd">←</kbd><kbd class="kbd">↑</kbd><kbd class="kbd">↓</kbd><kbd class="kbd">→</kbd> - Рух</span>
+                <span><kbd class="kbd">Пробіл</kbd> - Стріляти</span>
+            </div>
+        </div>
+
+        <!-- Панель завантаження спрайтів (Тепер згортається) -->
+        <div class="info-panel p-4 mb-6 rounded-xl shadow-lg w-full max-w-xl text-left">
+            <details class="group">
+                <summary class="flex justify-between items-center cursor-pointer text-lg font-bold text-gray-200 hover:text-blue-400 transition focus:outline-none focus:ring-2 focus:ring-blue-500 rounded-lg p-1 -m-1">
+                    <span>Завантаження власних спрайтів (опціонально)</span>
+                    <span class="text-blue-400 transform group-open:rotate-180 transition-transform">
+                        <!-- SVG стрілка вниз -->
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                    </span>
+                </summary>
+                
+                <div class="mt-4">
+                    <p class="text-gray-400 text-xs mb-3">Виберіть файли .png або .jpg. Розмір спрайту буде автоматично підлаштований. Натисніть "Застосувати" після вибору.</p>
+        
+                    <div class="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                        <div class="file-input-group">
+                            <label for="input-player">Гравець</label>
+                            <input type="file" id="input-player" accept="image/*" class="w-full text-xs text-gray-300 bg-gray-800 rounded-md file:border-0 file:bg-blue-500 file:text-white file:py-1 file:px-2 file:rounded-md file:mr-2">
+                        </div>
+                        <div class="file-input-group">
+                            <label for="input-pbullet">Куля гравця</label>
+                            <input type="file" id="input-pbullet" accept="image/*" class="w-full text-xs text-gray-300 bg-gray-800 rounded-md file:border-0 file:bg-blue-500 file:text-white file:py-1 file:px-2 file:rounded-md file:mr-2">
+                        </div>
+                        <div class="file-input-group">
+                            <label for="input-ebullet">Куля ворога</label>
+                            <input type="file" id="input-ebullet" accept="image/*" class="w-full text-xs text-gray-300 bg-gray-800 rounded-md file:border-0 file:bg-blue-500 file:text-white file:py-1 file:px-2 file:rounded-md file:mr-2">
+                        </div>
+                        <div class="file-input-group">
+                            <label for="input-enemy1">Ворог 1 (Великий)</label>
+                            <input type="file" id="input-enemy1" accept="image/*" class="w-full text-xs text-gray-300 bg-gray-800 rounded-md file:border-0 file:bg-blue-500 file:text-white file:py-1 file:px-2 file:rounded-md file:mr-2">
+                        </div>
+                        <div class="file-input-group">
+                            <label for="input-enemy2">Ворог 2 (Середній)</label>
+                            <input type="file" id="input-enemy2" accept="image/*" class="w-full text-xs text-gray-300 bg-gray-800 rounded-md file:border-0 file:bg-blue-500 file:text-white file:py-1 file:px-2 file:rounded-md file:mr-2">
+                        </div>
+                        <div class="file-input-group">
+                            <label for="input-enemy3">Ворог 3 (Малий)</label>
+                            <input type="file" id="input-enemy3" accept="image/*" class="w-full text-xs text-gray-300 bg-gray-800 rounded-md file:border-0 file:bg-blue-500 file:text-white file:py-1 file:px-2 file:rounded-md file:mr-2">
+                        </div>
+                    </div>
+        
+                    <button id="applySpritesButton" class="w-full mt-4 px-4 py-2 bg-green-600 hover:bg-green-700 text-white font-semibold text-sm rounded-lg shadow-md transition duration-150">
+                        Застосувати Спрайти та Перезапустити
+                    </button>
+                </div>
+            </details>
+        </div>
+
+        <!-- Ігровий Canvas -->
+        <canvas id="gameCanvas" width="800" height="600" class="rounded-xl"></canvas>
+        
+        <!-- Панель повідомлень (для Game Over) -->
+        <div id="messagePanel" class="hidden fixed inset-0 bg-black bg-opacity-75 flex justify-center items-center z-10">
+            <div class="bg-white p-8 rounded-xl shadow-2xl text-center">
+                <h2 id="messageTitle" class="text-4xl font-extrabold text-red-600 mb-4">ГРУ ЗАКІНЧЕНО</h2>
+                <p id="messageText" class="text-xl text-gray-700 mb-6">Вас вражено! Очки: 0</p>
+                <button id="restartButton" class="px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-lg shadow-md transition duration-150">
+                    Спробувати Знову
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Ініціалізація Canvas та контексту
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+
+        // Конфігурація гри
+        const config = {
+            SCREEN_WIDTH: 800,
+            SCREEN_HEIGHT: 600,
+            FPS: 60,
+            PLAYER_SPEED: 5,
+            BULLET_SPEED: 10,
+            ENEMY_COUNT: 6,
+            ENEMY_BULLET_DELAY: 1500,
+            PLAYER_SHOOT_DELAY: 250,
+            POINTS_PER_ENEMY: 10,
+        };
+
+        // Кольори для малювання (використовуємо прості фігури замість картинок)
+        const COLORS = {
+            PLAYER: '#4c84ff', // Синій
+            ENEMY_1: '#e53e3e', // Червоний
+            ENEMY_2: '#dd6b20', // Помаранчевий
+            ENEMY_3: '#48bb78', // Зелений
+            PLAYER_BULLET: '#000000', // Чорний
+            ENEMY_BULLET: '#f56565', // Світло-червоний
+        };
+        
+        // Об'єкт для зберігання завантажених об'єктів Image
+        const IMAGES = {
+            PLAYER: null,
+            ENEMY_1: null,
+            ENEMY_2: null,
+            ENEMY_3: null,
+            PLAYER_BULLET: null,
+            ENEMY_BULLET: null,
+        };
+
+        // Змінні стану гри
+        let gameState = {
+            running: false,
+            score: 0,
+            lastFrameTime: 0,
+            deltaTime: 0,
+            keys: {},
+            lastPlayerShot: 0,
+            player: null,
+            enemies: [],
+            playerBullets: [],
+            enemyBullets: [],
+        };
+
+        // --- КЛАСИ СПРАЙТІВ ---
+
+        class Sprite {
+            constructor(x, y, w, h, color) {
+                this.x = x;
+                this.y = y;
+                this.width = w;
+                this.height = h;
+                this.color = color;
+            }
+
+            draw() {
+                ctx.fillStyle = this.color;
+                ctx.fillRect(this.x, this.y, this.width, this.height);
+            }
+
+            // Перевірка зіткнення AABB (Axis-Aligned Bounding Box)
+            checkCollision(other) {
+                return this.x < other.x + other.width &&
+                       this.x + this.width > other.x &&
+                       this.y < other.y + other.height &&
+                       this.y + this.height > other.y;
+            }
+        }
+
+        class Bullet extends Sprite {
+            constructor(x, y, isPlayerBullet) {
+                const w = isPlayerBullet ? 8 : 10;
+                const h = isPlayerBullet ? 18 : 18;
+                const color = isPlayerBullet ? COLORS.PLAYER_BULLET : COLORS.ENEMY_BULLET;
+                super(x - w / 2, y, w, h, color);
+                this.isPlayerBullet = isPlayerBullet;
+                this.speedY = isPlayerBullet ? -config.BULLET_SPEED : config.BULLET_SPEED * 0.7;
+            }
+
+            draw() {
+                const imgKey = this.isPlayerBullet ? 'PLAYER_BULLET' : 'ENEMY_BULLET';
+                
+                if (IMAGES[imgKey]) {
+                    ctx.drawImage(IMAGES[imgKey], this.x, this.y, this.width, this.height);
+                    return;
+                }
+
+                // Fallback drawing logic
+                ctx.fillStyle = this.color;
+                ctx.fillRect(this.x, this.y, this.width, this.height);
+            }
+
+            update(dt) {
+                this.y += this.speedY * dt;
+                // Прибираємо кулю, якщо вона вийшла за межі екрана
+                return this.y + this.height < 0 || this.y > config.SCREEN_HEIGHT;
+            }
+        }
+
+        class Player extends Sprite {
+            constructor() {
+                const w = 45;
+                const h = 45;
+                const x = (config.SCREEN_WIDTH - w) / 2;
+                const y = config.SCREEN_HEIGHT - h - 10;
+                super(x, y, w, h, COLORS.PLAYER);
+                this.shootDelay = config.PLAYER_SHOOT_DELAY;
+                this.lastShot = 0;
+            }
+
+            draw() {
+                if (IMAGES.PLAYER) {
+                    ctx.drawImage(IMAGES.PLAYER, this.x, this.y, this.width, this.height);
+                    return;
+                }
+
+                // Fallback drawing logic (якщо немає спрайту)
+                // Основний корпус танка
+                ctx.fillStyle = this.color;
+                ctx.fillRect(this.x, this.y + 10, this.width, this.height - 10);
+                
+                // Вежа
+                ctx.fillStyle = '#3a69cc';
+                ctx.fillRect(this.x + this.width / 4, this.y + this.height / 2, this.width / 2, this.height / 3);
+                
+                // Гармата
+                ctx.fillRect(this.x + this.width / 2 - 5, this.y - 10, 10, 20);
+            }
+
+            update(dt) {
+                const speed = config.PLAYER_SPEED * dt;
+
+                if (gameState.keys['ArrowLeft'] || gameState.keys['a']) this.x -= speed;
+                if (gameState.keys['ArrowRight'] || gameState.keys['d']) this.x += speed;
+                if (gameState.keys['ArrowUp'] || gameState.keys['w']) this.y -= speed;
+                if (gameState.keys['ArrowDown'] || gameState.keys['s']) this.y += speed;
+
+                // Обмеження екрана
+                this.x = Math.max(0, Math.min(this.x, config.SCREEN_WIDTH - this.width));
+                this.y = Math.max(0, Math.min(this.y, config.SCREEN_HEIGHT - this.height));
+
+                if (gameState.keys[' ']) this.shoot();
+            }
+
+            shoot() {
+                const now = Date.now();
+                if (now - this.lastShot > this.shootDelay) {
+                    this.lastShot = now;
+                    const bullet = new Bullet(this.x + this.width / 2, this.y, true);
+                    gameState.playerBullets.push(bullet);
+                }
+            }
+        }
+
+        class Enemy extends Sprite {
+            constructor() {
+                // Випадкові розміри та кольори для імітації різних ворогів
+                const type = Math.floor(Math.random() * 3);
+                let w, h, color;
+
+                switch (type) {
+                    case 0: w = 60; h = 60; color = COLORS.ENEMY_1; break; // Heavy
+                    case 1: w = 50; h = 40; color = COLORS.ENEMY_2; break; // Medium
+                    case 2: w = 35; h = 35; color = COLORS.ENEMY_3; break; // Light/Fast
+                }
+
+                const x = Math.random() * (config.SCREEN_WIDTH - w);
+                const y = Math.random() * -200 - h; // Початкова позиція поза екраном
+
+                super(x, y, w, h, color);
+                this.speedY = Math.random() * 1 + 1; // 1 to 2
+                this.type = type;
+
+                this.shootDelay = config.ENEMY_BULLET_DELAY + Math.random() * 1000;
+                this.lastShot = Date.now() + Math.random() * this.shootDelay; // Розсинхронізація стрільби
+            }
+
+            draw() {
+                let imgKey = '';
+                switch (this.type) {
+                    case 0: imgKey = 'ENEMY_1'; break;
+                    case 1: imgKey = 'ENEMY_2'; break;
+                    case 2: imgKey = 'ENEMY_3'; break;
+                }
+
+                if (IMAGES[imgKey]) {
+                    ctx.drawImage(IMAGES[imgKey], this.x, this.y, this.width, this.height);
+                    return;
+                }
+
+                // Fallback drawing logic (якщо немає спрайту)
+                // Основний корпус танка
+                ctx.fillStyle = this.color;
+                ctx.fillRect(this.x, this.y, this.width, this.height);
+                
+                // Ствол гармати
+                ctx.fillStyle = '#111';
+                ctx.fillRect(this.x + this.width / 2 - 2, this.y + this.height - 10, 4, 10);
+            }
+
+            update(dt) {
+                this.y += this.speedY * dt;
+
+                // Стрільба (лише якщо ворог у полі зору)
+                if (this.y > 0 && Math.random() < 0.005) { // Шанс стрільби
+                    this.shoot();
+                }
+
+                // Перезапуск ворога, якщо він виходить за межі
+                if (this.y > config.SCREEN_HEIGHT) {
+                    this.respawn();
+                }
+            }
+
+            shoot() {
+                const now = Date.now();
+                if (now - this.lastShot > this.shootDelay) {
+                    this.lastShot = now;
+                    const bullet = new Bullet(this.x + this.width / 2, this.y + this.height, false);
+                    gameState.enemyBullets.push(bullet);
+                }
+            }
+
+            respawn() {
+                this.x = Math.random() * (config.SCREEN_WIDTH - this.width);
+                this.y = Math.random() * -150 - this.height;
+                this.speedY = Math.random() * 1 + 1;
+            }
+        }
+
+        // --- ЛОГІКА ЗАВАНТАЖЕННЯ СПРАЙТІВ ---
+
+        // Утиліта для завантаження зображення з поля вводу файлу
+        function loadSprite(fileInputId, targetKey) {
+            const input = document.getElementById(fileInputId);
+            const file = input.files[0];
+
+            if (file) {
+                return new Promise((resolve) => {
+                    const reader = new FileReader();
+                    reader.onload = (e) => {
+                        const img = new Image();
+                        img.onload = () => {
+                            IMAGES[targetKey] = img;
+                            resolve();
+                        };
+                        img.onerror = () => {
+                            console.error(`Не вдалося завантажити зображення для ${targetKey}`);
+                            IMAGES[targetKey] = null;
+                            resolve(); 
+                        };
+                        img.src = e.target.result;
+                    };
+                    reader.readAsDataURL(file);
+                });
+            } else {
+                IMAGES[targetKey] = null;
+                return Promise.resolve();
+            }
+        }
+
+        // Застосовує завантажені спрайти та перезапускає гру
+        async function applyCustomSprites() {
+            // Очищаємо попередні зображення
+            Object.keys(IMAGES).forEach(key => IMAGES[key] = null);
+            
+            // Очікуємо завершення завантаження всіх зображень
+            const promises = [
+                loadSprite('input-player', 'PLAYER'),
+                loadSprite('input-enemy1', 'ENEMY_1'),
+                loadSprite('input-enemy2', 'ENEMY_2'),
+                loadSprite('input-enemy3', 'ENEMY_3'),
+                loadSprite('input-pbullet', 'PLAYER_BULLET'),
+                loadSprite('input-ebullet', 'ENEMY_BULLET'),
+            ];
+
+            // Показуємо тимчасове повідомлення про завантаження
+            showMessage("Завантаження спрайтів...", "Зачекайте...");
+            
+            await Promise.all(promises);
+            console.log("Власні спрайти застосовано (або використано стандартні фігури). Перезапуск гри.");
+            initGame();
+        }
+
+        // --- ЛОГІКА ГРИ ---
+
+        function initGame() {
+            canvas.width = config.SCREEN_WIDTH;
+            canvas.height = config.SCREEN_HEIGHT;
+
+            gameState.running = true;
+            gameState.score = 0;
+            gameState.lastFrameTime = 0;
+            gameState.keys = {};
+            gameState.playerBullets = [];
+            gameState.enemyBullets = [];
+            gameState.enemies = [];
+
+            // Створення гравця
+            gameState.player = new Player();
+
+            // Створення ворогів
+            for (let i = 0; i < config.ENEMY_COUNT; i++) {
+                gameState.enemies.push(new Enemy());
+            }
+
+            hideMessage();
+            requestAnimationFrame(gameLoop);
+        }
+
+        function handleInput() {
+            document.addEventListener('keydown', (e) => {
+                gameState.keys[e.key] = true;
+                if (e.key === ' ' && gameState.running) {
+                    e.preventDefault(); // Запобігаємо прокручуванню сторінки пробілом
+                }
+            });
+            document.addEventListener('keyup', (e) => {
+                gameState.keys[e.key] = false;
+            });
+        }
+
+        function update(timestamp) {
+            if (!gameState.running) return;
+
+            // Обчислення Delta Time
+            if (gameState.lastFrameTime === 0) gameState.lastFrameTime = timestamp;
+            // dt - це коефіцієнт, що вказує, наскільки потрібно змінити швидкість за секунду, 
+            // де 1000 / 16.67 ≈ 60 FPS.
+            const dt = (timestamp - gameState.lastFrameTime) / (1000 / config.FPS); 
+            gameState.lastFrameTime = timestamp;
+
+            // 1. Оновлення гравця
+            gameState.player.update(dt);
+
+            // 2. Оновлення ворогів та стрільба ворогів
+            gameState.enemies.forEach(enemy => enemy.update(dt));
+
+            // 3. Оновлення куль гравця
+            gameState.playerBullets = gameState.playerBullets.filter(bullet => !bullet.update(dt));
+
+            // 4. Оновлення куль ворогів
+            gameState.enemyBullets = gameState.enemyBullets.filter(bullet => !bullet.update(dt));
+
+            // 5. Перевірка зіткнень
+
+            // 5a. Кулі гравця та вороги
+            for (let i = gameState.playerBullets.length - 1; i >= 0; i--) {
+                const bullet = gameState.playerBullets[i];
+                for (let j = gameState.enemies.length - 1; j >= 0; j--) {
+                    const enemy = gameState.enemies[j];
+                    if (bullet.checkCollision(enemy)) {
+                        // Зіткнення! Видаляємо кулю та ворога
+                        gameState.playerBullets.splice(i, 1);
+                        gameState.enemies.splice(j, 1);
+                        gameState.score += config.POINTS_PER_ENEMY;
+                        
+                        // Створюємо нового ворога
+                        gameState.enemies.push(new Enemy()); 
+                        break; // Куля вже знищена, переходимо до наступної
+                    }
+                }
+            }
+
+            // 5b. Гравець та вороги
+            gameState.enemies.forEach(enemy => {
+                if (gameState.player.checkCollision(enemy)) {
+                    endGame();
+                }
+            });
+
+            // 5c. Гравець та кулі ворогів
+            for (let i = gameState.enemyBullets.length - 1; i >= 0; i--) {
+                const bullet = gameState.enemyBullets[i];
+                if (bullet.checkCollision(gameState.player)) {
+                    // Зіткнення! Гравець вражений
+                    gameState.enemyBullets.splice(i, 1);
+                    endGame();
+                    break;
+                }
+            }
+        }
+
+        function draw() {
+            // Очищення екрана (заливка)
+            ctx.fillStyle = '#f3f4f6'; // Колір фону Canvas
+            ctx.fillRect(0, 0, config.SCREEN_WIDTH, config.SCREEN_HEIGHT);
+
+            // Малювання всіх спрайтів
+            gameState.player.draw();
+            gameState.enemies.forEach(enemy => enemy.draw());
+            gameState.playerBullets.forEach(bullet => bullet.draw());
+            gameState.enemyBullets.forEach(bullet => bullet.draw());
+
+            // Малювання рахунку
+            ctx.fillStyle = COLORS.PLAYER;
+            ctx.font = '20px Inter, sans-serif';
+            ctx.textAlign = 'left';
+            ctx.fillText(`Очки: ${gameState.score}`, 10, 30);
+        }
+
+        function gameLoop(timestamp) {
+            if (gameState.running) {
+                update(timestamp);
+                draw();
+                requestAnimationFrame(gameLoop);
+            }
+        }
+
+        function endGame() {
+            gameState.running = false;
+            showMessage(`Вас вражено! Очки: ${gameState.score}`, "ГРУ ЗАКІНЧЕНО");
+        }
+
+        // --- Управління UI ---
+        const messagePanel = document.getElementById('messagePanel');
+        const messageTitle = document.getElementById('messageTitle');
+        const messageText = document.getElementById('messageText');
+        const restartButton = document.getElementById('restartButton');
+        const applySpritesButton = document.getElementById('applySpritesButton');
+
+        function showMessage(text, title) {
+            messageTitle.textContent = title || "ГРУ ЗАКІНЧЕНО";
+            messageText.textContent = text;
+            messagePanel.classList.remove('hidden');
+        }
+
+        function hideMessage() {
+            messagePanel.classList.add('hidden');
+        }
+
+        // Ініціалізація
+        window.onload = () => {
+            handleInput();
+            restartButton.addEventListener('click', initGame);
+            applySpritesButton.addEventListener('click', applyCustomSprites);
+            
+            // Перший запуск гри
+            initGame(); 
+        };
+    </script>
+</body>
+</html>
